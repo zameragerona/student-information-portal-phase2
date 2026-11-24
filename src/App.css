@@ -4780,3 +4780,20 @@
         flex-shrink: 0;
     }
 }
+
+
+@media (max-width: 768px) {
+    .sidebar-nav {
+        display: flex;
+        flex-direction: column !important;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .sidebar-nav .nav-link {
+        display: flex;
+        width: 100%;
+        flex: 0 0 auto;
+        box-sizing: border-box;
+    }
+}
