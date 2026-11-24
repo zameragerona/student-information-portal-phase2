@@ -1,53 +1,24 @@
-
 import { useEffect, useState } from 'react'
 import {
   collection,
   doc,
-  getDoc,
   getDocs,
-  updateDoc,
-  deleteDoc,
+  getDoc,
 } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
+import { Link } from 'react-router-dom'
 import { auth, db } from '../firebase'
 
 interface Student {
-  id: string
-  studentId: string
-  fullName: string
-  email: string
-  course: string
-  major: string
-  yearLevel: string
-  block: string
-}
-
-interface StudentForm {
-  fullName: string
-  course: string
-  major: string
-  yearLevel: string
-  block: string
+  major?: string
+  yearLevel?: string
 }
 
 function AdminDashboard() {
   const [students, setStudents] = useState<Student[]>([])
-  const [searchTerm, setSearchTerm] = useState('')
   const [loading, setLoading] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
-  const [editingStudent, setEditingStudent] = useState<Student | null>(null)
-
-  const [formData, setFormData] = useState<StudentForm>({
-    fullName: '',
-    course: '',
-    major: '',
-    yearLevel: '',
-    block: '',
-  })
-
-  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -76,15 +47,14 @@ function AdminDashboard() {
           collection(db, 'students')
         )
 
-        const studentList = studentsSnapshot.docs.map((studentDoc) => ({
-          id: studentDoc.id,
-          ...studentDoc.data(),
-        })) as Student[]
+        const studentList = studentsSnapshot.docs.map((studentDoc) =>
+          studentDoc.data()
+        ) as Student[]
 
         setStudents(studentList)
       } catch (error) {
-        console.error('Error loading student records:', error)
-        setError('Unable to load student records.')
+        console.error('Error loading admin dashboard:', error)
+        setError('Unable to load dashboard information.')
       } finally {
         setLoading(false)
       }
@@ -93,130 +63,41 @@ function AdminDashboard() {
     return () => unsubscribe()
   }, [])
 
-  const filteredStudents = students.filter((student) => {
-    const search = searchTerm.toLowerCase()
+  const totalStudents = students.length
 
-    return (
-      student.fullName?.toLowerCase().includes(search) ||
-      student.studentId?.toLowerCase().includes(search) ||
-      student.email?.toLowerCase().includes(search)
-    )
-  })
+  const networkingStudents = students.filter(
+    (student) =>
+      student.major?.toLowerCase().includes('network')
+  ).length
 
-  function handleEdit(student: Student) {
-    setEditingStudent(student)
+  const webStudents = students.filter(
+    (student) =>
+      student.major?.toLowerCase().includes('web') ||
+      student.major?.toLowerCase().includes('mobile')
+  ).length
 
-    setFormData({
-      fullName: student.fullName || '',
-      course: student.course || '',
-      major: student.major || '',
-      yearLevel: student.yearLevel || '',
-      block: student.block || '',
-    })
+  const firstYear = students.filter(
+    (student) => student.yearLevel === '1st Year'
+  ).length
 
-    setError('')
-    setSuccess('')
-  }
+  const secondYear = students.filter(
+    (student) => student.yearLevel === '2nd Year'
+  ).length
 
-  function handleCancelEdit() {
-    setEditingStudent(null)
-    setError('')
-  }
+  const thirdYear = students.filter(
+    (student) => student.yearLevel === '3rd Year'
+  ).length
 
-  function handleInputChange(
-    event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) {
-    const { name, value } = event.target
-
-    setFormData((previousData) => ({
-      ...previousData,
-      [name]: value,
-    }))
-  }
-
-  async function handleSaveChanges(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
-    event.preventDefault()
-
-    if (!editingStudent) return
-
-    if (
-      !formData.fullName.trim() ||
-      !formData.course.trim() ||
-      !formData.major ||
-      !formData.yearLevel ||
-      !formData.block
-    ) {
-      setError('Please complete all student information.')
-      return
-    }
-
-    setSaving(true)
-    setError('')
-    setSuccess('')
-
-    try {
-      const studentRef = doc(db, 'students', editingStudent.id)
-
-      await updateDoc(studentRef, {
-        fullName: formData.fullName.trim(),
-        course: formData.course.trim(),
-        major: formData.major,
-        yearLevel: formData.yearLevel,
-        block: formData.block,
-      })
-
-      setStudents((previousStudents) =>
-        previousStudents.map((student) =>
-          student.id === editingStudent.id
-            ? { ...student, ...formData }
-            : student
-        )
-      )
-
-      setEditingStudent(null)
-      setSuccess('Student record updated successfully!')
-    } catch (error) {
-      console.error('Error updating student record:', error)
-      setError('Unable to update student record. Please try again.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function handleDeleteStudent(student: Student) {
-    const confirmDelete = window.confirm(
-      `Are you sure you want to delete the Firestore record for ${student.fullName} (${student.studentId})? This will not delete their Firebase Authentication account.`
-    )
-
-    if (!confirmDelete) return
-
-    setError('')
-    setSuccess('')
-
-    try {
-      await deleteDoc(doc(db, 'students', student.id))
-
-      setStudents((previousStudents) =>
-        previousStudents.filter(
-          (existingStudent) => existingStudent.id !== student.id
-        )
-      )
-
-      if (editingStudent?.id === student.id) {
-        setEditingStudent(null)
-      }
-
-      setSuccess('Student Firestore record deleted successfully!')
-    } catch (error) {
-      console.error('Error deleting student record:', error)
-      setError('Unable to delete student record. Please try again.')
-    }
-  }
+  const fourthYear = students.filter(
+    (student) => student.yearLevel === '4th Year'
+  ).length
 
   if (loading) {
-    return <p>Loading administrator dashboard...</p>
+    return (
+      <section className="admin-page">
+        <p>Loading administrator dashboard...</p>
+      </section>
+    )
   }
 
   if (!isAdmin) {
@@ -230,208 +111,158 @@ function AdminDashboard() {
 
   return (
     <section className="admin-page">
+
+      {/* PAGE HEADER */}
       <div className="page-header">
         <p className="page-label">ADMINISTRATION</p>
-        <h1>Student Records</h1>
-        <p>Manage registered student information.</p>
+        <h1>Admin Dashboard</h1>
+        <p>
+          Monitor and manage the SORSU Student Information Portal.
+        </p>
       </div>
 
-      <div className="admin-summary">
-        <div className="admin-summary-card">
-          <span>TOTAL REGISTERED STUDENTS</span>
-          <h2>{students.length}</h2>
-        </div>
-      </div>
-
-      {success && <p className="admin-success">{success}</p>}
-
-      {error && !editingStudent && (
-        <p className="admin-error">{error}</p>
+      {error && (
+        <p className="admin-error">
+          {error}
+        </p>
       )}
 
-      {editingStudent && (
-        <div className="admin-edit-card">
-          <div className="admin-edit-header">
-            <h2>Edit Student Record</h2>
-            <p>Update the student's information below.</p>
+      {/* SUMMARY CARDS */}
+      <div className="admin-dashboard-stats">
+
+        <div className="admin-dashboard-card">
+          <div className="admin-dashboard-card-icon">
+            ♟
           </div>
 
-          <div className="admin-readonly-info">
-            <div>
-              <span>Student ID</span>
-              <strong>{editingStudent.studentId}</strong>
-            </div>
-
-            <div>
-              <span>Email Address</span>
-              <strong>{editingStudent.email}</strong>
-            </div>
+          <div>
+            <span>Total Students</span>
+            <h2>{totalStudents}</h2>
           </div>
-
-          <form onSubmit={handleSaveChanges}>
-            <div className="admin-form-grid">
-              <div className="admin-form-group">
-                <label htmlFor="admin-fullName">Full Name</label>
-                <input
-                  id="admin-fullName"
-                  name="fullName"
-                  type="text"
-                  value={formData.fullName}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-
-              <div className="admin-form-group">
-                <label htmlFor="admin-course">Course</label>
-                <input
-                  id="admin-course"
-                  name="course"
-                  type="text"
-                  value={formData.course}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-
-              <div className="admin-form-group">
-                <label htmlFor="admin-major">Major</label>
-                <select
-                  id="admin-major"
-                  name="major"
-                  value={formData.major}
-                  onChange={handleInputChange}
-                  required
-                >
-                  <option value="">Select Major</option>
-                  <option value="Networking">Networking</option>
-                  <option value="Web & Mobile Development">
-                    Web & Mobile Development
-                  </option>
-                </select>
-              </div>
-
-              <div className="admin-form-group">
-                <label htmlFor="admin-yearLevel">Year Level</label>
-                <select
-                  id="admin-yearLevel"
-                  name="yearLevel"
-                  value={formData.yearLevel}
-                  onChange={handleInputChange}
-                  required
-                >
-                  <option value="">Select Year Level</option>
-                  <option value="1st Year">1st Year</option>
-                  <option value="2nd Year">2nd Year</option>
-                  <option value="3rd Year">3rd Year</option>
-                  <option value="4th Year">4th Year</option>
-                </select>
-              </div>
-
-              <div className="admin-form-group">
-                <label htmlFor="admin-block">Block</label>
-                <select
-                  id="admin-block"
-                  name="block"
-                  value={formData.block}
-                  onChange={handleInputChange}
-                  required
-                >
-                  <option value="">Select Block</option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
-                  <option value="5">5</option>
-                </select>
-              </div>
-            </div>
-
-            {error && <p className="admin-error">{error}</p>}
-
-            <div className="admin-edit-actions">
-              <button type="submit" disabled={saving}>
-                {saving ? 'Saving...' : 'Save Changes'}
-              </button>
-
-              <button
-                type="button"
-                className="admin-cancel-button"
-                onClick={handleCancelEdit}
-                disabled={saving}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div className="admin-records">
-        <div className="admin-records-header">
-          <h2>Student List</h2>
-
-          <input
-            type="text"
-            placeholder="Search by name, student ID, or email..."
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-          />
         </div>
 
-        {filteredStudents.length === 0 ? (
-          <p className="admin-empty">No student records found.</p>
-        ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Student ID</th>
-                  <th>Full Name</th>
-                  <th>Email</th>
-                  <th>Major</th>
-                  <th>Year Level</th>
-                  <th>Block</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {filteredStudents.map((student) => (
-                  <tr key={student.id}>
-                    <td>{student.studentId}</td>
-                    <td>{student.fullName}</td>
-                    <td>{student.email}</td>
-                    <td>{student.major}</td>
-                    <td>{student.yearLevel}</td>
-                    <td>{student.block}</td>
-
-                    <td>
-                      <div className="admin-table-actions">
-                        <button
-                          type="button"
-                          className="admin-edit-button"
-                          onClick={() => handleEdit(student)}
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          type="button"
-                          className="admin-delete-button"
-                          onClick={() => handleDeleteStudent(student)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="admin-dashboard-card">
+          <div className="admin-dashboard-card-icon">
+            ◈
           </div>
-        )}
+
+          <div>
+            <span>Networking</span>
+            <h2>{networkingStudents}</h2>
+          </div>
+        </div>
+
+        <div className="admin-dashboard-card">
+          <div className="admin-dashboard-card-icon">
+            ◇
+          </div>
+
+          <div>
+            <span>Web Development</span>
+            <h2>{webStudents}</h2>
+          </div>
+        </div>
+
       </div>
+
+      {/* YEAR LEVEL OVERVIEW */}
+      <div className="admin-dashboard-panel">
+        <div className="admin-dashboard-panel-header">
+          <div>
+            <p className="admin-panel-label">
+              STUDENT OVERVIEW
+            </p>
+
+            <h2>Students by Year Level</h2>
+          </div>
+        </div>
+
+        <div className="admin-year-grid">
+
+          <div className="admin-year-card">
+            <span>1ST YEAR</span>
+            <strong>{firstYear}</strong>
+            <p>Students</p>
+          </div>
+
+          <div className="admin-year-card">
+            <span>2ND YEAR</span>
+            <strong>{secondYear}</strong>
+            <p>Students</p>
+          </div>
+
+          <div className="admin-year-card">
+            <span>3RD YEAR</span>
+            <strong>{thirdYear}</strong>
+            <p>Students</p>
+          </div>
+
+          <div className="admin-year-card">
+            <span>4TH YEAR</span>
+            <strong>{fourthYear}</strong>
+            <p>Students</p>
+          </div>
+
+        </div>
+      </div>
+
+      {/* QUICK ACTIONS */}
+      <div className="admin-dashboard-panel">
+        <div className="admin-dashboard-panel-header">
+          <div>
+            <p className="admin-panel-label">
+              MANAGEMENT
+            </p>
+
+            <h2>Quick Actions</h2>
+          </div>
+        </div>
+
+        <div className="admin-quick-actions">
+
+          <Link
+            to="/admin/students"
+            className="admin-quick-action"
+          >
+            <div className="admin-quick-icon">
+              ♟
+            </div>
+
+            <div>
+              <h3>Student Management</h3>
+              <p>
+                View, search, edit, and manage student records.
+              </p>
+            </div>
+
+            <span className="admin-action-arrow">
+              →
+            </span>
+          </Link>
+
+          <Link
+            to="/announcements"
+            className="admin-quick-action"
+          >
+            <div className="admin-quick-icon">
+              ♢
+            </div>
+
+            <div>
+              <h3>Announcements</h3>
+              <p>
+                View the announcements currently available in the portal.
+              </p>
+            </div>
+
+            <span className="admin-action-arrow">
+              →
+            </span>
+          </Link>
+
+        </div>
+      </div>
+
     </section>
   )
 }

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
@@ -38,9 +37,7 @@ function Sidebar() {
       'Are you sure you want to logout?'
     )
 
-    if (!confirmLogout) {
-      return
-    }
+    if (!confirmLogout) return
 
     try {
       await signOut(auth)
@@ -53,69 +50,188 @@ function Sidebar() {
 
   return (
     <aside className="sidebar">
+
+      {/* LOGO */}
       <div className="logo">
         <div className="logo-icon">S</div>
+
         <div className="logo-text">
           <h2>SORSU</h2>
-          <span>SORSU • BULAN CAMPUS</span>
+          <span>IT STUDENT PORTAL</span>
         </div>
       </div>
 
+
+      {/* NAVIGATION */}
       <nav className="sidebar-nav">
+
         {isAdmin ? (
-          <NavLink
-            to="/admin"
-            className={({ isActive }) => (isActive ? 'active' : '')}
-          >
-            Admin Dashboard
-          </NavLink>
+          <>
+            <NavLink
+              to="/admin"
+              end
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
+            >
+              <span className="nav-icon" aria-hidden="true">
+                ⌂
+              </span>
+              <span>Admin Dashboard</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/students"
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
+            >
+              <span className="nav-icon" aria-hidden="true">
+                ♟
+              </span>
+              <span>Student Management</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/academics"
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
+            >
+              <span className="nav-icon" aria-hidden="true">
+                ▤
+              </span>
+              <span>Academic Records</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/schedule"
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
+            >
+              <span className="nav-icon" aria-hidden="true">
+                ▦
+              </span>
+              <span>Schedule Management</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/announcements"
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
+            >
+              <span className="nav-icon" aria-hidden="true">
+                ♢
+              </span>
+              <span>Announcement Management</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/settings"
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
+            >
+              <span className="nav-icon" aria-hidden="true">
+                ⚙
+              </span>
+              <span>Account Settings</span>
+            </NavLink>
+          </>
         ) : (
           <>
             <NavLink
               to="/dashboard"
-              className={({ isActive }) => (isActive ? 'active' : '')}
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
             >
-              Dashboard
+              <span className="nav-icon" aria-hidden="true">
+                ⌂
+              </span>
+              <span>Dashboard</span>
             </NavLink>
 
             <NavLink
               to="/profile"
-              className={({ isActive }) => (isActive ? 'active' : '')}
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
             >
-              My Profile
+              <span className="nav-icon" aria-hidden="true">
+                ♟
+              </span>
+              <span>My Profile</span>
             </NavLink>
 
             <NavLink
               to="/academics"
-              className={({ isActive }) => (isActive ? 'active' : '')}
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
             >
-              Academics
+              <span className="nav-icon" aria-hidden="true">
+                ▤
+              </span>
+              <span>Academic Records</span>
             </NavLink>
 
             <NavLink
               to="/schedule"
-              className={({ isActive }) => (isActive ? 'active' : '')}
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
             >
-              Schedule
+              <span className="nav-icon" aria-hidden="true">
+                ▦
+              </span>
+              <span>Class Schedule</span>
             </NavLink>
 
             <NavLink
               to="/announcements"
-              className={({ isActive }) => (isActive ? 'active' : '')}
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'active' : ''}`
+              }
             >
-              Announcements
+              <span className="nav-icon" aria-hidden="true">
+                ♢
+              </span>
+              <span>Announcements</span>
             </NavLink>
           </>
         )}
+
       </nav>
 
-      <button
-        type="button"
-        className="logout-button"
-        onClick={handleLogout}
-      >
-        Logout
-      </button>
+
+      {/* SIDEBAR BOTTOM */}
+      <div className="sidebar-bottom">
+
+        <div className="system-status">
+          <span className="status-indicator"></span>
+          <span>System Online</span>
+        </div>
+
+        <button
+          type="button"
+          className="logout-button"
+          onClick={handleLogout}
+        >
+          <span
+            className="logout-icon"
+            aria-hidden="true"
+          >
+            ➜
+          </span>
+
+          <span>Logout</span>
+        </button>
+
+      </div>
+
     </aside>
   )
 }

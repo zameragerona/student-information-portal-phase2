@@ -1,7 +1,9 @@
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { signInWithEmailAndPassword } from 'firebase/auth'
-import { auth } from '../firebase'
+import { doc, getDoc } from 'firebase/firestore'
+import { auth, db } from '../firebase'
 
 function Login() {
   const navigate = useNavigate()
@@ -18,13 +20,27 @@ function Login() {
     try {
       setLoading(true)
 
-      await signInWithEmailAndPassword(
+      const userCredential = await signInWithEmailAndPassword(
         auth,
         email,
         password
       )
 
-      navigate('/dashboard')
+      const user = userCredential.user
+
+      // Check if the logged-in account is an admin
+      const adminRef = doc(db, 'admins', user.uid)
+      const adminSnapshot = await getDoc(adminRef)
+
+      if (
+        adminSnapshot.exists() &&
+        adminSnapshot.data().role === 'admin'
+      ) {
+        navigate('/admin')
+      } else {
+        navigate('/dashboard')
+      }
+
     } catch (error: any) {
       if (
         error.code === 'auth/invalid-credential' ||
