@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import {
   collection,
@@ -224,9 +225,7 @@ function AdminDashboard() {
             to="/admin/students"
             className="admin-quick-action"
           >
-            <div className="admin-quick-icon">
-              ♟
-            </div>
+            <div className="admin-quick-icon">♟</div>
 
             <div>
               <h3>Student Management</h3>
@@ -235,29 +234,71 @@ function AdminDashboard() {
               </p>
             </div>
 
-            <span className="admin-action-arrow">
-              →
-            </span>
+            <span className="admin-action-arrow">→</span>
           </Link>
 
           <Link
-            to="/announcements"
+            to="/admin/academics"
             className="admin-quick-action"
           >
-            <div className="admin-quick-icon">
-              ♢
-            </div>
+            <div className="admin-quick-icon">▤</div>
 
             <div>
-              <h3>Announcements</h3>
+              <h3>Academic Records</h3>
               <p>
-                View the announcements currently available in the portal.
+                Access and manage student academic records.
               </p>
             </div>
 
-            <span className="admin-action-arrow">
-              →
-            </span>
+            <span className="admin-action-arrow">→</span>
+          </Link>
+
+          <Link
+            to="/admin/schedule"
+            className="admin-quick-action"
+          >
+            <div className="admin-quick-icon">▦</div>
+
+            <div>
+              <h3>Schedule Management</h3>
+              <p>
+                View and manage class schedules.
+              </p>
+            </div>
+
+            <span className="admin-action-arrow">→</span>
+          </Link>
+
+          <Link
+            to="/admin/announcements"
+            className="admin-quick-action"
+          >
+            <div className="admin-quick-icon">♢</div>
+
+            <div>
+              <h3>Announcement Management</h3>
+              <p>
+                Create and manage portal announcements.
+              </p>
+            </div>
+
+            <span className="admin-action-arrow">→</span>
+          </Link>
+
+          <Link
+            to="/admin/settings"
+            className="admin-quick-action"
+          >
+            <div className="admin-quick-icon">⚙</div>
+
+            <div>
+              <h3>Account Settings</h3>
+              <p>
+                Manage your administrator account settings.
+              </p>
+            </div>
+
+            <span className="admin-action-arrow">→</span>
           </Link>
 
         </div>
