@@ -186,12 +186,7 @@ function Sidebar() {
         </nav>
 
         {/* SIDEBAR BOTTOM */}
-        <div className="sidebar-bottom">
-          <div className="system-status">
-            <span className="status-indicator"></span>
-            <span>System Online</span>
-          </div>
-
+        <div className="sidebar-bottom">          
           <button
             type="button"
             className="logout-button"
