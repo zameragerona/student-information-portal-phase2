@@ -4661,3 +4661,104 @@
         transform: translateX(0);
     }
 }
+
+
+/* =========================================
+   MOBILE TOPBAR - LEFT ALIGNMENT ONLY
+========================================= */
+
+@media (max-width: 768px) {
+    .topbar {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        text-align: left;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .topbar > div:first-child {
+        width: 100%;
+        text-align: left;
+        align-items: flex-start;
+    }
+
+    .topbar .system-label,
+    .topbar h2 {
+        text-align: left;
+        width: 100%;
+    }
+
+    .topbar-right {
+        width: 100%;
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-start;
+    }
+
+    .student-mini-profile {
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        justify-content: flex-start;
+        align-items: center;
+        text-align: left;
+        gap: 12px;
+    }
+
+    .student-info {
+        order: 1;
+        text-align: left;
+        align-items: flex-start;
+    }
+
+    .student-info h4,
+    .student-info p {
+        text-align: left;
+    }
+
+    .student-avatar {
+        order: 0;
+        flex-shrink: 0;
+    }
+}
+
+
+/* =========================================
+   MOBILE NAVIGATION - COMPACT SPACING
+========================================= */
+
+@media (max-width: 768px) {
+
+    .sidebar-nav {
+        gap: 6px;
+    }
+
+    .sidebar-nav a {
+        min-height: 42px;
+        padding: 0 12px;
+        font-size: 13px;
+    }
+
+    .sidebar-nav a.active {
+        padding-left: 12px;
+    }
+
+    .sidebar-bottom {
+        gap: 10px;
+    }
+
+    .system-status {
+        min-height: 40px;
+        padding: 0 12px;
+        font-size: 12px;
+    }
+
+    .logout-button {
+        min-height: 42px;
+        padding: 0 12px;
+        font-size: 13px;
+    }
+
+}
