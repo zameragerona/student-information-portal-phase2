@@ -1,55 +1,71 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { collection, getDocs } from 'firebase/firestore'
+import { db } from '../firebase'
 import PortalTopbar from './PortalTopbar'
 
-const announcements = [
-  {
-    id: 1,
-    category: 'general',
-    label: 'GENERAL',
-    date: 'November 2026',
-    title: 'Welcome to the SORSU Student Portal',
-    description:
-      'Welcome to the SORSU Student Portal. Students can use this portal to access their profile, academic records, class schedule, and important announcements.',
-  },
-  {
-    id: 2,
-    category: 'academic',
-    label: 'ACADEMIC',
-    date: 'November 2026',
-    title: 'Academic Records Update',
-    description:
-      'Students are encouraged to regularly check their academic information and records through the student portal.',
-  },
-  {
-    id: 3,
-    category: 'important',
-    label: 'NOTICE',
-    date: 'November 2026',
-    title: 'Check Your Class Schedule',
-    description:
-      'Please check your assigned class schedule and make sure that your schedule information is correct.',
-  },
-]
+interface Announcement {
+  id: string
+  category: string
+  label: string
+  date: string
+  title: string
+  description: string
+}
 
 function Announcements() {
+  const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
+  const [loading, setLoading] = useState(true)
 
-  const filteredAnnouncements = announcements.filter((announcement) => {
-    const search = searchTerm.toLowerCase()
+  useEffect(() => {
+    async function loadAnnouncements() {
+      try {
+        const announcementsRef = collection(db, 'announcements')
+        const snapshot = await getDocs(announcementsRef)
 
-    const matchesSearch =
-      announcement.title.toLowerCase().includes(search) ||
-      announcement.description.toLowerCase().includes(search) ||
-      announcement.label.toLowerCase().includes(search)
+        const data: Announcement[] = snapshot.docs.map(
+          (announcementDoc) => {
+            const announcementData = announcementDoc.data()
 
-    const matchesCategory =
-      selectedCategory === 'all' ||
-      announcement.category === selectedCategory
+            return {
+              id: announcementDoc.id,
+              title: announcementData.title || '',
+              description: announcementData.description || '',
+              category: announcementData.category || 'academic',
+              label: announcementData.label || 'ACADEMIC',
+              date: announcementData.date || '',
+            }
+          }
+        )
 
-    return matchesSearch && matchesCategory
-  })
+        setAnnouncements(data)
+      } catch (error) {
+        console.error('Error loading announcements:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadAnnouncements()
+  }, [])
+
+  const filteredAnnouncements = announcements.filter(
+    (announcement) => {
+      const search = searchTerm.toLowerCase()
+
+      const matchesSearch =
+        announcement.title.toLowerCase().includes(search) ||
+        announcement.description.toLowerCase().includes(search) ||
+        announcement.label.toLowerCase().includes(search)
+
+      const matchesCategory =
+        selectedCategory === 'all' ||
+        announcement.category === selectedCategory
+
+      return matchesSearch && matchesCategory
+    }
+  )
 
   return (
     <section className="announcements-page">
@@ -84,27 +100,49 @@ function Announcements() {
             className="announcement-search"
             placeholder="Search announcements or events..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) =>
+              setSearchTerm(e.target.value)
+            }
           />
         </div>
 
         <select
           className="announcement-filter"
           value={selectedCategory}
-          onChange={(e) => setSelectedCategory(e.target.value)}
+          onChange={(e) =>
+            setSelectedCategory(e.target.value)
+          }
         >
-          <option value="all">All Announcements</option>
-          <option value="academic">Academic</option>
-          <option value="events">Events</option>
-          <option value="important">Important</option>
+          <option value="all">
+            All Announcements
+          </option>
+          <option value="academic">
+            Academic
+          </option>
+          <option value="events">
+            Events
+          </option>
+          <option value="important">
+            Important
+          </option>
         </select>
       </div>
 
       {/* ANNOUNCEMENT LIST */}
       <div className="announcement-list">
-        {filteredAnnouncements.length > 0 ? (
+        {loading ? (
+          <div className="announcement-empty">
+            <h3>Loading announcements...</h3>
+            <p>
+              Please wait while we load the latest announcements.
+            </p>
+          </div>
+        ) : filteredAnnouncements.length > 0 ? (
           filteredAnnouncements.map((announcement) => (
-            <div className="announcement-card" key={announcement.id}>
+            <div
+              className="announcement-card"
+              key={announcement.id}
+            >
               <div className="announcement-header">
                 <span className="announcement-label">
                   {announcement.label}
@@ -124,7 +162,8 @@ function Announcements() {
           <div className="announcement-empty">
             <h3>No announcements found</h3>
             <p>
-              No announcements match your search or selected category.
+              No announcements match your search or selected
+              category.
             </p>
           </div>
         )}
