@@ -11,14 +11,21 @@ interface Student {
   block?: string
 }
 
-const subjects = [
-  { code: 'CC 106', units: 3 },
-  { code: 'IT ST1', units: 3 },
-  { code: 'IT ST2', units: 3 },
-  { code: 'IT 311', units: 3 },
-  { code: 'IT 312', units: 3 },
-  { code: 'IT 313', units: 3 },
-  { code: 'GEC 6', units: 3 },
+interface AcademicSubject {
+  code: string
+  units: number
+  grade: string
+  status: string
+}
+
+const defaultSubjects: AcademicSubject[] = [
+  { code: 'CC 106', units: 3, grade: '', status: '' },
+  { code: 'IT ST1', units: 3, grade: '', status: '' },
+  { code: 'IT ST2', units: 3, grade: '', status: '' },
+  { code: 'IT 311', units: 3, grade: '', status: '' },
+  { code: 'IT 312', units: 3, grade: '', status: '' },
+  { code: 'IT 313', units: 3, grade: '', status: '' },
+  { code: 'GEC 6', units: 3, grade: '', status: '' },
 ]
 
 function getYearNumber(yearLevel?: string) {
@@ -34,6 +41,8 @@ function getYearNumber(yearLevel?: string) {
 
 function Academics() {
   const [student, setStudent] = useState<Student | null>(null)
+  const [academicSubjects, setAcademicSubjects] =
+    useState<AcademicSubject[]>(defaultSubjects)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -50,20 +59,49 @@ function Academics() {
         const studentRef = doc(db, 'students', user.uid)
         const studentSnapshot = await getDoc(studentRef)
 
-        if (studentSnapshot.exists()) {
-          const data = studentSnapshot.data()
-
-          setStudent({
-            major: data.major || '',
-            yearLevel: data.yearLevel || '',
-            block: data.block || '',
-          })
-
-          setError('')
-        } else {
+        if (!studentSnapshot.exists()) {
           setStudent(null)
           setError('Student information could not be found.')
+          return
         }
+
+        const data = studentSnapshot.data()
+
+        setStudent({
+          major: data.major || '',
+          yearLevel: data.yearLevel || '',
+          block: data.block || '',
+        })
+
+        const academicRef = doc(db, 'academicRecords', user.uid)
+        const academicSnapshot = await getDoc(academicRef)
+
+        if (academicSnapshot.exists()) {
+          const savedSubjects = academicSnapshot.data()
+            .subjects as AcademicSubject[] | undefined
+
+          if (Array.isArray(savedSubjects)) {
+            const updatedSubjects = defaultSubjects.map((subject) => {
+              const savedSubject = savedSubjects.find(
+                (item) => item.code === subject.code
+              )
+
+              return {
+                ...subject,
+                grade: savedSubject?.grade || '',
+                status: savedSubject?.status || '',
+              }
+            })
+
+            setAcademicSubjects(updatedSubjects)
+          }
+        } else {
+          setAcademicSubjects(
+            defaultSubjects.map((subject) => ({ ...subject }))
+          )
+        }
+
+        setError('')
       } catch (error) {
         console.error('Error fetching academic information:', error)
         setError('Unable to load your academic records.')
@@ -121,6 +159,11 @@ function Academics() {
       ? `Block ${yearNumber}-${student.block}`
       : 'Block information unavailable'
 
+  const totalUnits = academicSubjects.reduce(
+    (total, subject) => total + subject.units,
+    0
+  )
+
   return (
     <section className="academics-page">
       <PortalTopbar title="Academic Records" />
@@ -142,7 +185,7 @@ function Academics() {
           </div>
 
           <div className="academic-total-units">
-            <strong>21</strong>
+            <strong>{totalUnits}</strong>
             <span>Total Units</span>
           </div>
         </div>
@@ -160,15 +203,25 @@ function Academics() {
               </thead>
 
               <tbody>
-                {subjects.map((subject) => (
+                {academicSubjects.map((subject) => (
                   <tr key={subject.code}>
                     <td className="subject-code">{subject.code}</td>
                     <td>{subject.units}</td>
                     <td>
-                      <span className="academic-na">N/A</span>
+                      <span className={subject.grade ? '' : 'academic-na'}>
+                        {subject.grade || 'N/A'}
+                      </span>
                     </td>
                     <td>
-                      <span className="academic-na">N/A</span>
+                      <span
+                        className={
+                          subject.status
+                            ? `academic-status academic-status-${subject.status.toLowerCase()}`
+                            : 'academic-na'
+                        }
+                      >
+                        {subject.status || 'N/A'}
+                      </span>
                     </td>
                   </tr>
                 ))}

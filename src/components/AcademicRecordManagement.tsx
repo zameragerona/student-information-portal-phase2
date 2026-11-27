@@ -5,6 +5,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  serverTimestamp,
+  setDoc,
 } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
 import { auth, db } from '../firebase'
@@ -20,6 +22,30 @@ interface Student {
   block: string
 }
 
+interface AcademicSubject {
+  code: string
+  units: number
+  grade: string
+  status: string
+}
+
+const defaultSubjects: AcademicSubject[] = [
+  { code: 'CC 106', units: 3, grade: '', status: '' },
+  { code: 'IT ST1', units: 3, grade: '', status: '' },
+  { code: 'IT ST2', units: 3, grade: '', status: '' },
+  { code: 'IT 311', units: 3, grade: '', status: '' },
+  { code: 'IT 312', units: 3, grade: '', status: '' },
+  { code: 'IT 313', units: 3, grade: '', status: '' },
+  { code: 'GEC 6', units: 3, grade: '', status: '' },
+]
+
+const statusOptions = [
+  'Passed',
+  'Failed',
+  'Incomplete',
+  'Dropped',
+]
+
 function AcademicRecordManagement() {
   const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
@@ -27,7 +53,11 @@ function AcademicRecordManagement() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStudent, setSelectedStudent] =
     useState<Student | null>(null)
+  const [subjects, setSubjects] =
+    useState<AcademicSubject[]>(defaultSubjects)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -75,6 +105,91 @@ function AcademicRecordManagement() {
     return () => unsubscribe()
   }, [])
 
+  const handleViewRecords = async (student: Student) => {
+    setSelectedStudent(student)
+    setSubjects(defaultSubjects.map((subject) => ({ ...subject })))
+    setError('')
+    setSuccess('')
+
+    try {
+      const recordRef = doc(db, 'academicRecords', student.id)
+      const recordSnapshot = await getDoc(recordRef)
+
+      if (recordSnapshot.exists()) {
+        const savedSubjects = recordSnapshot.data()
+          .subjects as AcademicSubject[] | undefined
+
+        if (Array.isArray(savedSubjects)) {
+          const updatedSubjects = defaultSubjects.map((subject) => {
+            const savedSubject = savedSubjects.find(
+              (item) => item.code === subject.code
+            )
+
+            return {
+              ...subject,
+              grade: savedSubject?.grade || '',
+              status: savedSubject?.status || '',
+            }
+          })
+
+          setSubjects(updatedSubjects)
+        }
+      }
+    } catch (error) {
+      console.error('Error loading student grades:', error)
+      setError('Unable to load this student’s academic records.')
+    }
+  }
+
+  const handleSubjectChange = (
+    code: string,
+    field: 'grade' | 'status',
+    value: string
+  ) => {
+    setSubjects((currentSubjects) =>
+      currentSubjects.map((subject) =>
+        subject.code === code
+          ? { ...subject, [field]: value }
+          : subject
+      )
+    )
+  }
+
+  const handleSaveRecords = async () => {
+    if (!selectedStudent) return
+
+    setSaving(true)
+    setError('')
+    setSuccess('')
+
+    try {
+      const recordRef = doc(
+        db,
+        'academicRecords',
+        selectedStudent.id
+      )
+
+      await setDoc(
+        recordRef,
+        {
+          studentId: selectedStudent.id,
+          studentNumber: selectedStudent.studentId || '',
+          studentName: selectedStudent.fullName || '',
+          subjects,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      )
+
+      setSuccess('Academic records saved successfully.')
+    } catch (error) {
+      console.error('Error saving academic records:', error)
+      setError('Unable to save academic records. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const filteredStudents = students.filter((student) => {
     const search = searchTerm.toLowerCase()
 
@@ -105,17 +220,14 @@ function AcademicRecordManagement() {
 
   return (
     <section className="admin-page">
-
-      {/* PAGE HEADER */}
       <div className="page-header">
         <p className="page-label">ADMINISTRATION</p>
         <h1>Academic Records</h1>
         <p>
-          View and monitor the academic information of registered students.
+          Manage the grades and academic status of registered IT students.
         </p>
       </div>
 
-      {/* SUMMARY */}
       <div className="admin-summary">
         <div className="admin-summary-card">
           <span>TOTAL STUDENT RECORDS</span>
@@ -123,16 +235,16 @@ function AcademicRecordManagement() {
         </div>
       </div>
 
-      {error && (
-        <p className="admin-error">{error}</p>
-      )}
+      {error && <p className="admin-error">{error}</p>}
+      {success && <p className="admin-success">{success}</p>}
 
-      {/* SELECTED STUDENT */}
       {selectedStudent && (
         <div className="admin-edit-card">
           <div className="admin-edit-header">
-            <h2>Student Academic Information</h2>
-            <p>Registered academic information of the selected student.</p>
+            <h2>Manage Academic Records</h2>
+            <p>
+              Enter or update the grades and status for each subject.
+            </p>
           </div>
 
           <div className="admin-readonly-info">
@@ -152,11 +264,6 @@ function AcademicRecordManagement() {
             </div>
 
             <div>
-              <span>Course</span>
-              <strong>{selectedStudent.course || 'N/A'}</strong>
-            </div>
-
-            <div>
               <span>Major</span>
               <strong>{selectedStudent.major || 'N/A'}</strong>
             </div>
@@ -172,21 +279,88 @@ function AcademicRecordManagement() {
             </div>
           </div>
 
+          <div className="admin-table-wrapper">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Subject Code</th>
+                  <th>Units</th>
+                  <th>Grade</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {subjects.map((subject) => (
+                  <tr key={subject.code}>
+                    <td>{subject.code}</td>
+                    <td>{subject.units}</td>
+                    <td>
+                      <input
+                        type="text"
+                        value={subject.grade}
+                        placeholder="Enter grade"
+                        onChange={(event) =>
+                          handleSubjectChange(
+                            subject.code,
+                            'grade',
+                            event.target.value
+                          )
+                        }
+                      />
+                    </td>
+                    <td>
+                      <select
+                        value={subject.status}
+                        onChange={(event) =>
+                          handleSubjectChange(
+                            subject.code,
+                            'status',
+                            event.target.value
+                          )
+                        }
+                      >
+                        <option value="">Select status</option>
+                        {statusOptions.map((status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
           <div className="admin-edit-actions">
             <button
               type="button"
               className="admin-cancel-button"
-              onClick={() => setSelectedStudent(null)}
+              onClick={() => {
+                setSelectedStudent(null)
+                setError('')
+                setSuccess('')
+              }}
+              disabled={saving}
             >
               Close
+            </button>
+
+            <button
+              type="button"
+              className="admin-edit-button"
+              onClick={handleSaveRecords}
+              disabled={saving}
+            >
+              {saving ? 'Saving...' : 'Save Academic Records'}
             </button>
           </div>
         </div>
       )}
 
-      {/* STUDENT RECORDS */}
       <div className="admin-records">
-
         <div className="admin-records-header">
           <h2>Student Academic Records</h2>
 
@@ -194,9 +368,7 @@ function AcademicRecordManagement() {
             type="text"
             placeholder="Search by name, student ID, or major..."
             value={searchTerm}
-            onChange={(event) =>
-              setSearchTerm(event.target.value)
-            }
+            onChange={(event) => setSearchTerm(event.target.value)}
           />
         </div>
 
@@ -226,17 +398,14 @@ function AcademicRecordManagement() {
                     <td>{student.major || 'N/A'}</td>
                     <td>{student.yearLevel || 'N/A'}</td>
                     <td>{student.block || 'N/A'}</td>
-
                     <td>
                       <div className="admin-table-actions">
                         <button
                           type="button"
                           className="admin-edit-button"
-                          onClick={() =>
-                            setSelectedStudent(student)
-                          }
+                          onClick={() => handleViewRecords(student)}
                         >
-                          View Records
+                          Manage Records
                         </button>
                       </div>
                     </td>
@@ -246,7 +415,6 @@ function AcademicRecordManagement() {
             </table>
           </div>
         )}
-
       </div>
     </section>
   )
